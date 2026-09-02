@@ -1,0 +1,28 @@
+# Environment & Secret Keys (CRUCIAL pentru securitate)
+.env
+*.env
+*.env.local
+
+# Python / FastAPI Backend
+backend/venv/
+venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node / Mobile / Expo Frontend
+mobile/node_modules/
+node_modules/
+mobile/.expo/
+.expo/
+mobile/.claude/
+
+# Logs & OS System Files
+*.log
+npm-debug.log*
+yarn-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
