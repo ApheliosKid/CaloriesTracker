@@ -152,7 +152,7 @@ export default function App() {
                 <ActivityIndicator size="large" color="#3B82F6" />
               </View>
               <Text style={styles.loadingTitle}>Analizăm farfuria...</Text>
-              <Text style={styles.loadingSubtext}>Identificăm ingredientele și calculează macronutrienții</Text>
+              <Text style={styles.loadingSubtext}>Identificăm ingredientele și calculăm macronutrienții</Text>
             </FadeInUp>
           )}
 
