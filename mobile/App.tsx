@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { PieChart } from 'react-native-gifted-charts'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
-const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL;
+const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL || 'https://calories-tracker-ten-iota.vercel.app/';
 
 interface NutritionItem{
   food_name: string;
@@ -52,14 +52,22 @@ export default function App() {
     setLoading(true);
     setItems([]);
 
-    const formData = new FormData();
-    formData.append('file', {
-      uri: uri,
-      name: 'photo.jpg',
-      type: 'image/jpeg',
-    } as any);
-
     try {
+      const formData = new FormData();
+
+      
+      if (uri.startsWith('blob:') || uri.startsWith('data:') || uri.startsWith('http')) {
+        const response = await fetch(uri);
+        const blob = await response.blob();
+        formData.append('file', blob, 'photo.jpg');
+      } else {
+        formData.append('file', {
+          uri: uri,
+          name: 'photo.jpg',
+          type: 'image/jpeg',
+        } as any);
+      }
+
       const response = await fetch(BACKEND_URL as string, {
         method: 'POST',
         body: formData,
@@ -67,14 +75,14 @@ export default function App() {
 
       const data = await response.json();
       
-      if(Array.isArray(data)){
+      if (Array.isArray(data)) {
         setItems(data);
-      }else if(data && typeof data === 'object'){
+      } else if (data && typeof data === 'object') {
         setItems([data]);
       }
-    }catch (error) {
+    } catch (error) {
       alert('Eroare la conectare cu serverul!');
-    }finally{
+    } finally {
       setLoading(false);
     }
   };
