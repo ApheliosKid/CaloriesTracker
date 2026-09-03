@@ -6,6 +6,8 @@ from google import genai
 from google.genai import types
 from PIL import Image
 import json
+import time
+from google.genai.errors import APIError
 
 load_dotenv()
 
@@ -26,5 +28,13 @@ async def analyze_photo(file: UploadFile = File(...)):
     Afișează: food_name (în română), calories, protein_g, carbs_g, fat_g.
     """
 
-    response = client.models.generate_content(model="gemini-3.6-flash", contents=[image, prompt], config=types.GenerateContentConfig(response_mime_type="application/json"))
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            response = client.models.generate_content(model="gemini-3.6-flash", contents=[image, prompt], config=types.GenerateContentConfig(response_mime_type="application/json"))
+            break
+        except APIError as e:
+            if attempt == max_retries - 1:
+                raise e
+            time.sleep(1.5)
     return json.loads(response.text)
