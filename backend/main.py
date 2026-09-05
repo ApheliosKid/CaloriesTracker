@@ -52,7 +52,7 @@ async def analyze_photo(file: UploadFile = File(...), db: Session = Depends(get_
     try:
         image_bytes = await file.read()
         response = client.models.generate_content(
-            model = 'gemini-3.6-flash',
+            model = 'gemini-2.5-flash',
             contents = [
                 types.Part.from_bytes(data=image_bytes, mime_type=file.content_type), PROMPT
             ]
