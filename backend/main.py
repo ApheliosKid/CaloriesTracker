@@ -52,7 +52,7 @@ async def analyze_photo(file: UploadFile = File(...), db: Session = Depends(get_
     try:
         image_bytes = await file.read()
         response = client.models.generate_content(
-            model = 'gemini-2.5-flash',
+            model = 'gemini-3.6-flash',
             contents = [
                 types.Part.from_bytes(data=image_bytes, mime_type=file.content_type), PROMPT
             ]
@@ -84,7 +84,7 @@ async def analyze_photo(file: UploadFile = File(...), db: Session = Depends(get_
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
-@app.post("/add-to_log")
+@app.post("/add-to-log")
 async def add_to_log(item:dict, db: Session = Depends(get_db)):
     try:
         log_entry = DailyLog(
