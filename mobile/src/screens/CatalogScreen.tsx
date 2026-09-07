@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, FlatList, ActivityIndicator, TouchableOpacity, Alert} from 'react-native';
+import { StyleSheet, Text, View, FlatList, ActivityIndicator, TouchableOpacity, Alert, Platform} from 'react-native';
 import { SafeAreaView} from 'react-native-safe-area-context';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL 
@@ -38,7 +38,8 @@ const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL
         fetchCatalog();
     }, []);
 
-    const deleteSingleItem = async (id: number) => {
+    const deleteSingleItem = async (id: number, name: string) => {
+      const executeDelete = async () => {
       try{
         const res = await fetch(`${BACKEND_URL}/catalog/${id}`, { method: 'DELETE' });
         if (res.ok){
@@ -51,30 +52,52 @@ const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL
       }
     };
 
-    const handleClearAll = () => {
-      if(catalog.length === 0) return;
-
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Ștergi "${name}" din arhivă?`)) {
+        executeDelete();
+      }
+    } else {
       Alert.alert(
-      'Golește Arhiva',
-      'Ești sigur că vrei să ștergi TOATE scanările din arhivă?',
-      [
-        { text: 'Anulează', style: 'cancel' },
-        {
-          text: 'Șterge Tot',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await fetch(`${BACKEND_URL}/catalog`, { method: 'DELETE' });
-              if (res.ok) {
-                setCatalog([]);
-              }
-            } catch (e) {
-              Alert.alert('Eroare', 'Nu s-a putut goli arhiva.');
-            }
-          },
-        },
-      ]
-    );
+        'Confirmare Ștergere',
+        `Ești sigur că vrei să ștergi "${name}"?`,
+        [
+          { text: 'Anulează', style: 'cancel' },
+          { text: 'Șterge', style: 'destructive', onPress: executeDelete },
+        ]
+      );
+    }
+  };
+
+    const handleClearAll = () => {
+    if (catalog.length === 0) return;
+
+    const executeClear = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/catalog`, { method: 'DELETE' });
+        if (res.ok) {
+          setCatalog([]);
+        } else {
+          Alert.alert('Eroare', 'Nu s-a putut goli arhiva.');
+        }
+      } catch (e) {
+        Alert.alert('Eroare', 'Nu s-a putut conecta la server.');
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (window.confirm('Ești sigur că vrei să ștergi TOATE scanările din arhivă?')) {
+        executeClear();
+      }
+    } else {
+      Alert.alert(
+        'Golește Arhiva',
+        'Ești sigur că vrei să ștergi TOATE scanările din arhivă?',
+        [
+          { text: 'Anulează', style: 'cancel' },
+          { text: 'Șterge Tot', style: 'destructive', onPress: executeClear },
+        ]
+      );
+    }
   };
 
 return (
@@ -103,7 +126,7 @@ return (
                 <View style={styles.rightHeader}>
                   <Text style={styles.calories}>{item.calories} kcal</Text>
                   <TouchableOpacity 
-                    onPress={() => deleteSingleItem(item.id)}
+                    onPress={() => deleteSingleItem(item.id, item.food_name)}
                     style={styles.deleteIconBtn}
                   >
                     <Text style={{ fontSize: 16 }}>🗑️</Text>

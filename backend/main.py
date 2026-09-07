@@ -122,12 +122,16 @@ async def delete_catalog_item(item_id: int, db: Session = Depends(get_db)):
     item = db.query(FoodCatalog).filter(FoodCatalog.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Elementul nu a fost găsit.")
+    
+    db.query(DailyLog).filter(DailyLog.catalog_id == item_id).update({"catalog_id": None})
     db.delete(item)
     db.commit()
     return {"status": "ok", "message": "Element șters!"}
 
 @app.delete("/catalog")
 async def clear_catalog(db: Session = Depends(get_db)):
+    db.query(DailyLog).update({"catalog_id": None})
+
     db.query(FoodCatalog).delete()
     db.commit()
     return {"status": "ok", "message": "Arhiva a fost golită!"}
