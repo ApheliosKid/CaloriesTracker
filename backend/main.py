@@ -19,15 +19,15 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 PROMPT = """
-Analizează imaginea cu mâncare și returnează un JSON valid în următorul format:
+Analizează imaginea cu mâncare și returnează un JSON cu formatul:
 {
-  "food_name": "numele mancarii în română",
+  "food_name": "numele mancarilor/mancarii în română",
   "calories": numar_calorii_estimate,
   "protein_g": grame_proteine,
   "carbs_g": grame_carbohidrati,
   "fat_g": grame_grasimi
 }
-Returnează exclusiv obiectul JSON, fără blocuri de cod sau text explicativ.
+Dacă imaginea NU conține mâncare sau nu poate fi identificată, setează "calories": 0 și "food_name": "Necunoscut".
 """
 
 app = FastAPI()
@@ -55,17 +55,21 @@ async def analyze_photo(file: UploadFile = File(...), db: Session = Depends(get_
             model = 'gemini-3.6-flash',
             contents = [
                 types.Part.from_bytes(data=image_bytes, mime_type=file.content_type), PROMPT
-            ]
+            ],
+            config = types.GenerateContentConfig(
+                response_mime_type = "application/json"
+            )
         )
 
         raw_text = response.text.strip()
-        if raw_text.startswith("```json"):
-            raw_text = raw_text[7:]
-        if raw_text.endswith("```"):
-            raw_text = raw_text[:-3]
-
         data = json.loads(raw_text.strip())
 
+        food_name = data.get("food_name", "").strip()
+        calories = float(data.get("calories", 0))
+
+        if calories <= 0 or food_name.lower() in ["necunoscut", "", "none"]:
+            raise HTTPException(status_code=400, detail="Nu am putut identifica nicio mâncare în această poză. Încearcă o poză mai clară!")
+        
         catalog_item = FoodCatalog(
             food_name = data.get("food_name", "Necunoscut"),
             calories = float(data.get("calories", 0)),
@@ -81,6 +85,8 @@ async def analyze_photo(file: UploadFile = File(...), db: Session = Depends(get_
         data["catalog_id"] = catalog_item.id
         return data
     
+    except HTTPException as http_e:
+        raise http_e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
@@ -98,7 +104,7 @@ async def add_to_log(item:dict, db: Session = Depends(get_db)):
         )
         db.add(log_entry)
         db.commit()
-        return {"status": "succes", "message": "Masa a fost adaugata in jurnal!"}
+        return {"status": "succes", "message": "Masa a fost adăugată în jurnal!"}
     except Exception as e:
         raise HTTPException(status_code=500, detail = str(e))
     
@@ -111,3 +117,17 @@ async def get_history(target_date: str, db: Session = Depends(get_db)):
 async def get_catalog(db: Session = Depends(get_db)):
     return db.query(FoodCatalog).order_by(FoodCatalog.id.desc()).all()
 
+@app.delete("/catalog/{item_id}")
+async def delete_catalog_item(item_id: int, db: Session = Depends(get_db)):
+    item = db.query(FoodCatalog).filter(FoodCatalog.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Elementul nu a fost găsit.")
+    db.delete(item)
+    db.commit()
+    return {"status": "ok", "message": "Element șters!"}
+
+@app.delete("/catalog")
+async def clear_catalog(db: Session = Depends(get_db)):
+    db.query(FoodCatalog).delete()
+    db.commit()
+    return {"status": "ok", "message": "Arhiva a fost golită!"}

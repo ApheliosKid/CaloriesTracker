@@ -98,6 +98,11 @@ export default function JournalScreen() {
 
       const data = await response.json();
       
+      if (!response.ok){
+        Alert.alert('Scanare Nereușită', data.detail || 'Nu s-a putut analiza imaginea.');
+        setImageUri(null);
+        return;
+      }
       if (Array.isArray(data)) {
         setItems(data);
       } else if (data && typeof data === 'object') {
@@ -105,6 +110,7 @@ export default function JournalScreen() {
       }
     } catch (error) {
       alert('Eroare la conectare cu serverul!');
+      setImageUri(null);
     } finally {
       setLoading(false);
     }
