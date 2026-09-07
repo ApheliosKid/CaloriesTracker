@@ -106,3 +106,8 @@ async def add_to_log(item:dict, db: Session = Depends(get_db)):
 async def get_history(target_date: str, db: Session = Depends(get_db)):
     logs = db.query(DailyLog).filter(DailyLog.log_date == target_date).all()
     return logs
+
+@app.get("/catalog")
+async def get_catalog(db: Session = Depends(get_db)):
+    return db.query(FoodCatalog).order_by(FoodCatalog.id.desc()).all()
+
